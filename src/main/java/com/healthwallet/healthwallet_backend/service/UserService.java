@@ -1,0 +1,82 @@
+package com.healthwallet.healthwallet_backend.service;
+
+import com.healthwallet.healthwallet_backend.entity.User;
+import com.healthwallet.healthwallet_backend.repository.UserRepository;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+import com.healthwallet.healthwallet_backend.dto.LoginDTO;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import java.util.List;
+import com.healthwallet.healthwallet_backend.security.JwtService;
+
+@Service
+public class UserService {
+
+    @Autowired
+    private UserRepository userRepository;
+
+    @Autowired
+private BCryptPasswordEncoder passwordEncoder;
+
+@Autowired
+private JwtService jwtService;
+
+    // Create User
+    public User saveUser(User user) {
+
+    user.setPassword(passwordEncoder.encode(user.getPassword()));
+
+    return userRepository.save(user);
+}
+
+public String loginUser(LoginDTO loginDTO) {
+
+    User user = userRepository.findByEmail(loginDTO.getEmail()).orElse(null);
+
+    if (user == null) {
+        return "User not found!";
+    }
+
+    if (passwordEncoder.matches(loginDTO.getPassword(), user.getPassword())) {
+
+        return jwtService.generateToken(user.getEmail());
+
+    }
+
+    return "Invalid Password!";
+}
+
+    // Get All Users
+    public List<User> getAllUsers() {
+        return userRepository.findAll();
+    }
+
+    // Get User By ID
+    public User getUserById(Long id) {
+        return userRepository.findById(id).orElse(null);
+    }
+
+    // Update User
+    public User updateUser(Long id, User updatedUser) {
+        User user = userRepository.findById(id).orElse(null);
+
+        if (user != null) {
+            user.setName(updatedUser.getName());
+            user.setEmail(updatedUser.getEmail());
+            user.setPassword(passwordEncoder.encode(updatedUser.getPassword()));
+
+            return userRepository.save(user);
+        }
+
+        return null;
+    }
+
+    // Delete User
+    public String deleteUser(Long id) {
+        if (userRepository.existsById(id)) {
+            userRepository.deleteById(id);
+            return "User deleted successfully!";
+        }
+        return "User not found!";
+    }
+}
